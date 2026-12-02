@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>שעון עולמי</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1522">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23900c98'/><circle cx='32' cy='32' r='19' fill='none' stroke='white' stroke-width='5'/><path d='M32 32V20M32 32l10 3' stroke='white' stroke-width='5' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet desk instrument, glanceable
+   IDEA: a compact departures board of clocks you can set by hand
+   PICTURE: the clock rows themselves, day rows bright, night rows deep
+   COLOUR and TYPE: sky blue day, ink-navy night, orange accent for the edited row; Heebo tabular figures
+   LAYOUT: one line per zone, tray-window sized, extras folded away */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#0d1522);--card:light-dark(#ffffff,#152236);--ink:light-dark(#0f1f33,#eaf1fb);--mut:light-dark(#5b6b80,#93a4bb);--day:light-dark(#e3f2fd,#1d3552);--night:light-dark(#1b2a44,#0a111d);--acc:#ff1f99;--line:light-dark(#d9e2ee,#24364f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.3 Heebo,system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.wrap{padding:6px 6px 6px}
+
+.brand{display:flex;align-items:center;gap:8px;margin:0 2px 6px;direction:ltr}
+.logo{background:#fff;border-radius:6px;padding:5px 8px;display:flex;flex:none}.logo svg{height:15px;width:auto;display:block}
+.brand span{font:500 italic 12px/1.2 Heebo,system-ui,sans-serif;color:var(--mut);letter-spacing:.01em}
+header{display:flex;align-items:center;gap:6px;margin:0 2px 5px;min-height:24px}
+.mode{font-size:12px;color:var(--mut);flex:1}
+.mode.set{color:var(--acc);font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:7px;padding:2px 8px;min-height:24px;font-size:12px;font-weight:500}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.btn:focus-visible,input:focus-visible,.ic:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+[hidden]{display:none!important}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.z{background:var(--day);border-radius:8px;padding:2px 6px;display:flex;align-items:center;gap:6px;min-height:34px;position:relative}
+.z.night{background:var(--night);color:#eaf1fb}
+.z.night .df,.z.night .ic,.z.night .dd{color:#9fb2cc}
+.z.edit{box-shadow:inset 0 0 0 2px var(--acc)}
+.nm{flex:1;font:700 13px Heebo,system-ui,sans-serif;background:transparent;border:0;color:inherit;padding:0;text-overflow:ellipsis}
+.nm:focus{outline:0;border-bottom:1px dashed currentColor}
+.z.here .nm{color:var(--acc)}
+.tm{width:3.3em;font:800 21px/1 Heebo,system-ui,sans-serif;font-variant-numeric:tabular-nums;background:transparent;border:0;color:inherit;padding:1px 2px;border-radius:5px;text-align:center}
+.tm:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.tm.bad{color:#e5484d}
+.df{font-size:11px;color:var(--mut);white-space:nowrap;width:3.6em;text-align:center}
+.day{display:flex;align-items:center}
+.dd{font-size:11px;white-space:nowrap;color:var(--mut);min-width:6.2em;text-align:center}
+.ic{border:0;background:transparent;color:var(--mut);width:18px;height:24px;border-radius:5px;font-size:12px;padding:0}
+.ic:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
+.act{position:absolute;inset-inline-end:2px;top:50%;translate:0 -50%;display:none;gap:1px;background:inherit;border-radius:6px;padding:0 2px}
+.z:hover .act,.z:focus-within .act{display:flex}
+.z:hover .day,.z:focus-within .day{visibility:hidden}
+form{margin-top:5px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:4px}
+form input{font:inherit;font-size:13px;padding:3px 7px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:28px}
+.msg{font-size:11px;color:var(--mut);margin:4px 2px 0}
+.msg:empty{display:none}
+.bar{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.bar:not(:has(button:not([hidden]))){display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="logo"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="92 94 1040 112" role="img" aria-label="Investo Capital">
+  
+  <defs>
+    <style>
+      .iv0 {
+        fill: #480098;
+      }
+
+      .iv1 {
+        fill: url(#ivlg);
+      }
+    </style>
+    <linearGradient id="ivlg" x1="100" y1="152" x2="637.62" y2="152" gradientTransform="translate(0 302) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff1f99"/>
+      <stop offset="1" stop-color="#900c98"/>
+    </linearGradient>
+  </defs>
+  <path class="iv1" d="M100,198.37v-96.73h15.94v96.73h-15.94ZM223.98,198.37h-13.9l-54.5-69.62v69.62h-15.94v-96.73h13.9l54.36,69.48v-69.48h16.08v96.73ZM277.25,198.37l-40.6-96.73h17.44l30.11,72.34,29.97-72.34h17.58l-40.6,96.73h-13.9ZM344.41,198.37v-96.73h58.17v15.26h-42.23v24.8h34.06v15.26h-34.06v26.16h42.23v15.26h-58.17ZM449.73,200c-10.35,0-18.73-2.88-25.14-8.65-6.4-5.77-9.79-12.69-10.15-20.78h15.94c.55,4.63,2.7,8.22,6.47,10.76s8.01,3.81,12.74,3.81,8.6-1.11,11.65-3.34c3.04-2.22,4.56-5.2,4.56-8.92,0-6.54-4.45-11.26-13.35-14.17l-11.85-3.95c-15.8-4.99-23.71-14.31-23.71-27.930,0-8.26,2.84-14.8,8.51-19.62,5.68-4.81,13.1-7.22,22.28-7.22s17.12,2.75,22.75,8.24c5.63,5.5,8.76,11.97,9.4,19.41h-15.94c-1-4.27-3.04-7.47-6.130-9.61-3.09-2.13-6.54-3.2-10.35-3.2-4.18,0-7.63,1.02-10.35,3.07-2.72,2.04-4.13,4.75-4.22,8.11,0,3.45,1.04,6.25,3.13,8.38,2.09,2.14,5.4,3.93,9.95,5.38l11.99,3.81c15.99,5.18,23.98,14.76,23.98,28.75,0,8.17-2.98,14.83-8.92,19.96-5.95,5.13-13.69,7.7-23.23,7.7h0ZM516.62,198.37v-81.47h-28.07v-15.26h72.21v15.26h-28.2v81.47h-15.94ZM614.55,140.57c5.2,0,9.43,4.23,9.43,9.43s-4.23,9.43-9.43,9.43-9.43-4.23-9.43-9.43,4.23-9.43,9.43-9.43M614.55,126.93c-12.74,0-23.07,10.33-23.07,23.07s10.33,23.07,23.07,23.07,23.07-10.33,23.07-23.07-10.33-23.07-23.070-23.07h0Z"/>
+  <path class="iv0" d="M664.53,198.37l42.23-96.73h13.9l42.23,96.73h-16.62l-11.04-25.34h-43.33l-10.9,25.34h-16.48.01ZM713.58,123.16l-15.53,35.69h31.06l-15.53-35.69h0ZM830.2,110.69c6.27,6.04,9.4,13.56,9.4,22.55s-3.13,16.51-9.4,22.55c-6.27,6.04-14.3,9.06-24.11,9.06h-14.85v33.52h-15.94v-96.73h30.79c9.81,0,17.85,3.02,24.11,9.06h0ZM819.09,145.16c3.22-3.13,4.84-7.11,4.84-11.92s-1.61-8.79-4.84-11.92c-3.23-3.13-7.61-4.7-13.15-4.7h-14.71v33.24h14.71c5.54,0,9.92-1.57,13.15-4.7h0ZM855.4,198.37v-96.73h15.94v96.73h-15.94ZM913.85,198.37v-81.47h-28.07v-15.26h72.21v15.26h-28.2v81.47h-15.94ZM951.86,198.37l42.23-96.73h13.9l42.23,96.73h-16.62l-11.04-25.34h-43.33l-10.9,25.34h-16.48.01ZM1000.91,123.16l-15.53,35.69h31.06l-15.53-35.69h0ZM1062.62,198.37v-96.73h15.94v81.47h44.28v15.26h-60.22ZM646.87,165.97c-5.91,11.9-18.16,20.13-32.32,20.13-19.9,0-36.1-16.19-36.1-36.1s16.19-36.1,36.1-36.1c14.18,0,26.44,8.24,32.34,20.16h14.75c-6.65-19.64-25.2-33.8-47.09-33.8-27.47,0-49.75,22.27-49.75,49.74s22.27,49.75,49.75,49.75c21.88,0,40.42-14.15,47.08-33.770h-14.76Z"/>
+</svg></span><span lang="en" dir="ltr">Every hour is a good hour to invest.</span></div>
+  <header>
+    <span class="mode" id="mode">עכשיו</span>
+    <button class="btn" id="now" hidden>חזרה לעכשיו</button>
+    <button class="btn" id="plus" title="הוספת אזור זמן" aria-label="הוספת אזור זמן">+</button>
+  </header>
+  <ul id="list" title="הקלידו שעה בשורה ולחצו Enter · חיצים ↑↓ = חצי שעה · לחיצה על השם משנה אותו"></ul>
+  <form id="add" autocomplete="off" hidden>
+    <input id="q" list="tzs" placeholder="עיר / אזור זמן" aria-label="אזור זמן">
+    <input id="an" placeholder="שם (רשות)" aria-label="שם לתצוגה">
+    <button class="btn">הוסף</button>
+  </form>
+  <datalist id="tzs"></datalist>
+  <p class="msg" id="msg"></p>
+  <div class="bar">
+    <button class="btn pri" id="install" hidden>התקנה כאפליקציה במחשב</button>
+  </div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF=[{tz:'America/New_York',n:'פלורידה'},{tz:'Asia/Jerusalem',n:'ישראל'},{tz:'Europe/London',n:'לונדון'}];
+const HE={'ישראל':'Asia/Jerusalem','תל אביב':'Asia/Jerusalem','פלורידה':'America/New_York','מיאמי':'America/New_York','ניו יורק':'America/New_York','וושינגטון':'America/New_York','טקסס':'America/Chicago','יוסטון':'America/Chicago','דאלאס':'America/Chicago','שיקגו':'America/Chicago','אוהיו':'America/New_York','צפון קרוליינה':'America/New_York','לוס אנג׳לס':'America/Los_Angeles','קליפורניה':'America/Los_Angeles','דנבר':'America/Denver','פורטוגל':'Europe/Lisbon','ליסבון':'Europe/Lisbon','פורטו':'Europe/Lisbon','לונדון':'Europe/London','פריז':'Europe/Paris','ברלין':'Europe/Berlin','מדריד':'Europe/Madrid','רומא':'Europe/Rome','אתונה':'Europe/Athens','קפריסין':'Asia/Nicosia','דובאי':'Asia/Dubai','מוסקבה':'Europe/Moscow','הודו':'Asia/Kolkata','סינגפור':'Asia/Singapore','הונג קונג':'Asia/Hong_Kong','טוקיו':'Asia/Tokyo','סידני':'Australia/Sydney'};
+const LOCAL=Intl.DateTimeFormat().resolvedOptions().timeZone;
+let ALL=[];try{ALL=Intl.supportedValuesOf('timeZone')}catch(e){}
+$('#tzs').innerHTML=Object.keys(HE).map(k=>`<option value="${esc(k)}">`).join('')+ALL.map(t=>`<option value="${esc(t)}">`).join('');
+
+let zones;try{zones=JSON.parse(localStorage.getItem('wc-zones'))}catch(e){}
+if(!Array.isArray(zones)||!zones.length)zones=DEF.slice();
+try{if(!localStorage.getItem('wc-mig1')){zones=zones.filter(z=>z.tz!=='Europe/Lisbon');if(!zones.length)zones=DEF.slice();localStorage.setItem('wc-zones',JSON.stringify(zones));localStorage.setItem('wc-mig1','1')}}catch(e){}
+const save=()=>{try{localStorage.setItem('wc-zones',JSON.stringify(zones))}catch(e){}};
+let fixed=null,editIdx=-1,desk=null,lastTray='',trayOn=false;
+
+const fc={},dc={};
+function parts(t,tz){
+  const f=fc[tz]||(fc[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+  const o={};for(const p of f.formatToParts(t))o[p.type]=p.value;
+  return{y:+o.year,mo:+o.month,d:+o.day,h:(+o.hour)%24,mi:+o.minute,s:+o.second};
+}
+function offset(t,tz){const s=Math.floor(t/1000)*1000,p=parts(s,tz);return Date.UTC(p.y,p.mo-1,p.d,p.h,p.mi,p.s)-s}
+function toUTC(y,mo,d,h,mi,tz){const g=Date.UTC(y,mo-1,d,h,mi);let t=g-offset(g,tz);return g-offset(t,tz)}
+const dayFmt=tz=>dc[tz]||(dc[tz]=new Intl.DateTimeFormat('he-IL',{timeZone:tz,weekday:'narrow',day:'numeric',month:'numeric'}));
+const pad=n=>String(n).padStart(2,'0');
+const base=()=>fixed??Date.now();
+function diffLabel(t,tz){
+  const h=(offset(t,tz)-offset(t,LOCAL))/3600000;
+  if(!h)return 'אצלך';
+  const a=Math.abs(h),s=Number.isInteger(a)?a:a.toFixed(1);
+  return (h>0?'+':'−')+s+' ש׳';
+}
+
+const list=$('#list');
+function build(){
+  list.innerHTML=zones.map((z,i)=>`<li class="z${z.tz===LOCAL?' here':''}" data-i="${i}" title="${esc(z.tz)}">
+    <input class="nm" value="${esc(z.n)}" aria-label="שם">
+    <input class="tm" inputmode="numeric" dir="ltr" aria-label="שעה ב${esc(z.n)}">
+    <span class="df"></span>
+    <span class="day"><button class="ic dp" aria-label="יום קודם">›</button><span class="dd"></span><button class="ic dn" aria-label="יום הבא">‹</button></span>
+    <span class="act"><button class="ic dp" aria-label="יום קודם">›</button><button class="ic dn" aria-label="יום הבא">‹</button><button class="ic up" title="הזז למעלה" aria-label="הזז למעלה">↑</button><button class="ic x" title="הסר" aria-label="הסר">✕</button></span></li>`).join('');
+  update();fit();
+}
+function update(){
+  const t=base();
+  list.querySelectorAll('.z').forEach(li=>{
+    const z=zones[+li.dataset.i];if(!z)return;
+    const p=parts(t,z.tz),tm=li.querySelector('.tm');
+    if(document.activeElement!==tm){tm.value=pad(p.h)+':'+pad(p.mi);tm.classList.remove('bad')}
+    li.querySelector('.dd').textContent=dayFmt(z.tz).format(t);
+    li.querySelector('.df').textContent=diffLabel(t,z.tz);
+    li.classList.toggle('night',p.h<7||p.h>=19);
+    li.classList.toggle('edit',fixed!==null&&+li.dataset.i===editIdx);
+  });
+  $('#mode').textContent=fixed===null?'עכשיו':'שעה שנבחרה';
+  $('#mode').classList.toggle('set',fixed!==null);
+  $('#now').hidden=fixed===null;
+  trayRefresh();
+}
+function setFrom(i,y,mo,d,h,mi){fixed=toUTC(y,mo,d,h,mi,zones[i].tz);editIdx=i;update()}
+function apply(i,el){
+  const m=el.value.trim().match(/^(\d{1,2})(?:\s*[:.]?\s*(\d{2}))?$/);
+  const h=m?+m[1]:NaN,mi=m?+(m[2]||0):NaN;
+  if(!m||h>23||mi>59){el.classList.add('bad');return}
+  const p=parts(base(),zones[i].tz);setFrom(i,p.y,p.mo,p.d,h,mi);
+}
+list.addEventListener('keydown',e=>{
+  const el=e.target;if(!el.classList.contains('tm'))return;
+  const i=+el.closest('.z').dataset.i;
+  if(e.key==='Enter'){e.preventDefault();apply(i,el);el.select()}
+  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+    e.preventDefault();const t=base()+(e.key==='ArrowUp'?1:-1)*1800000,p=parts(t,zones[i].tz);
+    setFrom(i,p.y,p.mo,p.d,p.h,p.mi-p.mi%30+(p.mi%30&&e.key==='ArrowDown'?30:0));el.blur();el.focus();
+  }
+});
+list.addEventListener('focusin',e=>{if(e.target.classList.contains('tm'))e.target.select()});
+list.addEventListener('change',e=>{
+  const el=e.target,i=+el.closest('.z').dataset.i;
+  if(el.classList.contains('tm'))apply(i,el);
+  if(el.classList.contains('nm')){zones[i].n=el.value.trim()||zones[i].tz.split('/').pop().replace(/_/g,' ');save();update()}
+});
+list.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const i=+b.closest('.z').dataset.i;
+  if(b.classList.contains('x')){zones.splice(i,1);if(editIdx===i)editIdx=-1;save();build()}
+  else if(b.classList.contains('up')&&i>0){[zones[i-1],zones[i]]=[zones[i],zones[i-1]];save();build()}
+  else if(b.classList.contains('dp')||b.classList.contains('dn')){
+    const p=parts(base(),zones[i].tz);setFrom(i,p.y,p.mo,p.d+(b.classList.contains('dn')?1:-1),p.h,p.mi);
+  }
+});
+$('#plus').onclick=()=>{const f=$('#add');f.hidden=!f.hidden;if(!f.hidden)$('#q').focus();fit()};
+$('#now').onclick=()=>{fixed=null;editIdx=-1;update()};
+$('#add').addEventListener('submit',e=>{
+  e.preventDefault();const q=$('#q').value.trim();if(!q)return;
+  let tz=HE[q],n=$('#an').value.trim();
+  if(!tz){const k=q.toLowerCase().replace(/\s+/g,'_');tz=ALL.find(t=>t.toLowerCase()===k)||ALL.find(t=>t.toLowerCase().endsWith('/'+k))}
+  if(!tz){try{new Intl.DateTimeFormat('en',{timeZone:q});tz=q}catch(err){}}
+  if(!tz){$('#msg').textContent='לא נמצא "'+q+'" — נסו באנגלית (London) או מהרשימה';fit();return}
+  if(!n)n=HE[q]?q:tz.split('/').pop().replace(/_/g,' ');
+  zones.push({tz,n});save();$('#q').value='';$('#an').value='';$('#msg').textContent='';$('#add').hidden=true;build();
+});
+function fit(){}
+build();
+setInterval(()=>{if(fixed===null)update()},1000);
+
+/* ---- installable web app ---- */
+function trayRefresh(){}
+const dbg=t=>{$('#msg').textContent=t};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#install').hidden=false});
+$('#install').onclick=async()=>{if(!deferred)return;deferred.prompt();const r=await deferred.userChoice.catch(()=>null);deferred=null;$('#install').hidden=true;if(r?.outcome==='accepted')dbg('מותקן! השעון יופיע בתפריט התחל ובשורת המשימות.')};
+window.addEventListener('appinstalled',()=>{$('#install').hidden=true});
+const standalone=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches;
+if(standalone){
+  const W=360,H=330;
+  const snap=()=>{if(Math.abs(window.outerWidth-W)>2||Math.abs(window.outerHeight-H)>2){try{window.resizeTo(W,H)}catch(e){}}};
+  snap();setTimeout(snap,300);
+  let rt=0;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(snap,200)});
+}
+}
+</script>
+</body>
+</html>
